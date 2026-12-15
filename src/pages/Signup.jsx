@@ -1,7 +1,22 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { createUserWithEmailAndPassword } from 'firebase/auth'
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '../firebase'
+import { PENDING_NAME_KEY } from '../store'
+import AuthArt from '../components/AuthArt'
+import Brand from '../components/Brand'
+import PasswordInput from '../components/PasswordInput'
+
+function passwordStrength(password) {
+  let score = 0
+  if (password.length >= 6) score += 1
+  if (password.length >= 10) score += 1
+  if (/[0-9]/.test(password) && /[a-zA-Z]/.test(password)) score += 1
+  if (/[^a-zA-Z0-9]/.test(password)) score += 1
+  return score
+}
+
+const strengthLabels = ['Too short', 'Weak', 'Okay', 'Strong', 'Very strong']
 
 function Signup() {
   const [name, setName] = useState('')
@@ -10,8 +25,11 @@ function Signup() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const strength = passwordStrength(password)
 
-  async function handleSignup() {
+  async function handleSignup(event) {
+    event.preventDefault()
+
     if (!name || !email || !password) {
       setError('Please fill in all fields.')
       return
@@ -26,7 +44,10 @@ function Signup() {
     setError('')
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password)
+      // the store reads this when it creates the new account's online record
+      sessionStorage.setItem(PENDING_NAME_KEY, name.trim())
+      const { user } = await createUserWithEmailAndPassword(auth, email, password)
+      await updateProfile(user, { displayName: name.trim() })
       sessionStorage.removeItem('karim-ai-demo')
       navigate('/dashboard')
     } catch (err) {
@@ -40,72 +61,76 @@ function Signup() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-art">
-        <div className="brand-lockup">
-          <span className="brand-mark">K</span>
-          <span>
-            Karim<span>.ai</span>
-          </span>
-        </div>
-        <h1>Build a learning habit around modern AI tools.</h1>
-        <p>Start with guided courses, then practice with exercises, tool cards, and a focused assistant.</p>
-        <div className="auth-stats">
-          <span><strong>7</strong> day streak</span>
-          <span><strong>3</strong> active paths</span>
-          <span><strong>Level</strong> 3</span>
-        </div>
-      </section>
+    <main className="auth">
+      <AuthArt
+        title="Build a learning habit around"
+        accent="modern AI."
+        text="Start with guided courses, then practice with exercises, saved tools, notes and a focused assistant."
+      />
 
       <section className="auth-panel">
-        <div className="mobile-brand brand-lockup">
-          <span className="brand-mark">K</span>
-          <span>
-            Karim<span>.ai</span>
-          </span>
-        </div>
+        <Brand />
         <h2>Create account</h2>
         <p>Start your AI learning journey.</p>
 
-        <div className="field-group">
-          <label>Full name</label>
-          <input
-            type="text"
-            placeholder="Karim Ait Ali"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
+        <form onSubmit={handleSignup} noValidate>
+          <div className="field">
+            <label htmlFor="name">Full name</label>
+            <input
+              id="name"
+              className="input"
+              type="text"
+              placeholder="Your name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-        <div className="field-group">
-          <label>Email</label>
-          <input
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              className="input"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-        <div className="field-group">
-          <label>Password</label>
-          <input
-            type="password"
-            placeholder="At least 6 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <PasswordInput
+              id="password"
+              placeholder="At least 6 characters"
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+            />
+            {password && (
+              <>
+                <span className={`progress ${strength < 2 ? 'red' : ''}`}>
+                  <span style={{ width: `${(strength / 4) * 100}%` }} />
+                </span>
+                <small className="muted">{strengthLabels[strength]}</small>
+              </>
+            )}
+          </div>
 
-        {error && <p className="form-error">{error}</p>}
+          {error && <p className="form-error">{error}</p>}
 
-        <button className="primary-button" onClick={handleSignup} disabled={loading} type="button">
-          {loading ? 'Creating account...' : 'Create account'}
-        </button>
+          <button className="btn btn-primary btn-block" disabled={loading} type="submit">
+            {loading ? 'Creating account...' : 'Create account'}
+          </button>
+        </form>
 
         <p className="auth-switch">
           Already have an account?{' '}
-          <button onClick={() => navigate('/')} type="button">Login</button>
+          <button className="link-btn" onClick={() => navigate('/')} type="button">
+            Log in
+          </button>
         </p>
       </section>
     </main>
