@@ -1,7 +1,7 @@
 /*
-  Karim.ai: concert-poster headlines, black instrument panels, one red.
-  A single family does everything: Archivo at its narrowest for headlines,
-  at its widest for numbers, and at normal width for reading.
+  Karim.ai: black, white and one red, with quiet, light type.
+  A single family does everything: Inter, regular for headlines and
+  medium for buttons, labels and names.
 */
 :root {
   --paper: #fff;
@@ -16,10 +16,9 @@
   --red-tint: #fde7e8;
   --white: #fff;
 
-  --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
 
   font-family: var(--sans);
-  font-stretch: 100%;
   color: var(--ink);
   background: var(--paper);
   color-scheme: light;
@@ -62,6 +61,11 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+b,
+strong {
+  font-weight: 500;
 }
 
 img {
