@@ -11,6 +11,7 @@ import Profile from './pages/Profile'
 import AppLayout from './components/AppLayout'
 import Toast from './components/Toast'
 import { StoreProvider, useStore } from './store'
+import { LogoMark } from './components/Logo'
 import './App.css'
 
 function ProtectedPage({ children }) {
@@ -20,7 +21,7 @@ function ProtectedPage({ children }) {
   if (!ready) {
     return (
       <div className="loading-screen">
-        <span className="brand-mark">K</span>
+        <LogoMark size={52} />
         <p>Opening your workspace...</p>
       </div>
     )

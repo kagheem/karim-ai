@@ -52,7 +52,7 @@ function CourseDetail() {
 
           <div className="lesson-list">
             {course.lessons.map((lesson, index) => (
-              <article className={`lesson ${lesson.status.toLowerCase()}`} key={lesson.title}>
+              <article className={`lesson ${lesson.status.toLowerCase()}`} key={lesson.title} style={{ '--i': index }}>
                 <span className="lesson-num">{lesson.status === 'Complete' ? '✓' : index + 1}</span>
                 <div>
                   <strong>{lesson.title}</strong>
@@ -105,7 +105,7 @@ function CourseDetail() {
                 onClick={() => actions.completeLesson(course.slug, course.currentIndex)}
                 type="button"
               >
-                Complete lesson · +{XP_PER_LESSON} XP
+                Complete lesson · +{XP_PER_LESSON} XP <span className="arrow">→</span>
               </button>
               <button className="btn btn-outline" onClick={practice} type="button">
                 Practice with the assistant

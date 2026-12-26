@@ -19,7 +19,7 @@ function Tools() {
     <main className="page">
       <section className="page-head">
         <p className="eyebrow">AI tools</p>
-        <h2>Build your practical AI stack.</h2>
+        <h2>Build your <em>AI stack.</em></h2>
         <p>
           Browse tools by use case and save the ones you use. You have <b className="red">{state.savedTools.length}</b> in
           your stack.
@@ -46,10 +46,10 @@ function Tools() {
 
       {visible.length ? (
         <section className="card-grid">
-          {visible.map((tool) => {
+          {visible.map((tool, i) => {
             const saved = state.savedTools.includes(tool.name)
             return (
-              <article className={`tool-card ${saved ? 'saved' : ''}`} key={tool.name}>
+              <article className={`tool-card ${saved ? 'saved' : ''}`} key={tool.name} style={{ '--i': i }}>
                 <div className="card-top">
                   <span className="pill">{tool.category}</span>
                   {saved && <span className="pill red">In stack</span>}

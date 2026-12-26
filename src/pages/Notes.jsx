@@ -57,7 +57,7 @@ function Notes() {
       <section className="filter-bar">
         <div className="page-head">
           <p className="eyebrow">Notes</p>
-          <h2>Write down what you learn.</h2>
+          <h2>Write down <em>what you learn.</em></h2>
         </div>
         <button className="btn btn-primary" onClick={() => setDraft(emptyNote())} type="button">
           + New note

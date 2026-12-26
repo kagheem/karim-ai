@@ -4,7 +4,6 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '../firebase'
 import { PENDING_NAME_KEY } from '../store'
 import AuthArt from '../components/AuthArt'
-import Brand from '../components/Brand'
 import PasswordInput from '../components/PasswordInput'
 
 function passwordStrength(password) {
@@ -54,7 +53,13 @@ function Signup() {
       if (err.code === 'auth/email-already-in-use') setError('This email is already registered.')
       else if (err.code === 'auth/invalid-email') setError('Invalid email address.')
       else if (err.code === 'auth/weak-password') setError('Password is too weak.')
-      else setError('Signup failed. Please try again.')
+      else if (err.code === 'auth/network-request-failed') setError('No internet connection. Check your connection and try again.')
+      else if (err.code === 'auth/too-many-requests') setError('Too many attempts. Wait a moment and try again.')
+      else if (err.code === 'auth/operation-not-allowed') setError('Email sign-up is turned off in Firebase.')
+      else {
+        console.error('Sign-up failed', err)
+        setError(`Sign-up failed (${err.code || 'unknown error'}). Please try again.`)
+      }
     }
 
     setLoading(false)
@@ -63,13 +68,11 @@ function Signup() {
   return (
     <main className="auth">
       <AuthArt
-        title="Build a learning habit around"
-        accent="modern AI."
-        text="Start with guided courses, then practice with exercises, saved tools, notes and a focused assistant."
+        title="Get good at AI, one lesson a day"
+        text="Pick a course, finish a lesson, and keep your streak going."
       />
 
       <section className="auth-panel">
-        <Brand />
         <h2>Create account</h2>
         <p>Start your AI learning journey.</p>
 
@@ -112,7 +115,7 @@ function Signup() {
             {password && (
               <>
                 <span className={`progress ${strength < 2 ? 'red' : ''}`}>
-                  <span style={{ width: `${(strength / 4) * 100}%` }} />
+                  <span style={{ transform: `scaleX(${(strength / 4)})` }} />
                 </span>
                 <small className="muted">{strengthLabels[strength]}</small>
               </>

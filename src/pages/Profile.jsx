@@ -64,7 +64,7 @@ function Profile() {
           </p>
           <div className="level-bar">
             <span className="progress red">
-              <span style={{ width: `${levelProgress}%` }} />
+              <span style={{ transform: `scaleX(${levelProgress / 100})` }} />
             </span>
             <small>
               {XP_PER_LEVEL - (state.xp % XP_PER_LEVEL)} XP to level {level + 1}
@@ -84,8 +84,8 @@ function Profile() {
             </div>
           </div>
           <div className="badge-grid">
-            {achievements.map((a) => (
-              <article className={`badge ${a.earned ? 'earned' : ''}`} key={a.label}>
+            {achievements.map((a, i) => (
+              <article className={`badge ${a.earned ? 'earned' : ''}`} key={a.label} style={{ '--i': i }}>
                 <strong>{a.label}</strong>
                 <p>{a.detail}</p>
               </article>
@@ -108,7 +108,7 @@ function Profile() {
                   <strong>{course.title}</strong>
                   <small>{course.nextLesson}</small>
                   <span className="progress">
-                    <span style={{ width: `${course.progress}%` }} />
+                    <span style={{ transform: `scaleX(${course.progress / 100})` }} />
                   </span>
                 </span>
                 <span className="pct">{course.progress}%</span>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Steps from '../components/Steps'
 import { useStore } from '../store'
 
 const statusFilters = ['All', 'In progress', 'Not started', 'Completed']
@@ -25,10 +26,9 @@ function Courses() {
 
   return (
     <main className="page">
-      <section className="page-head">
-        <p className="eyebrow">Courses</p>
-        <h2>Choose what to learn next.</h2>
-        <p>Short lessons, practical exercises, and a clear next step. Finish a lesson to unlock the one after it.</p>
+      <section className="page-head big">
+        <h2>Pick a course</h2>
+        <p>Short lessons with practical exercises. Finish one to unlock the next.</p>
       </section>
 
       <div className="filter-bar">
@@ -55,28 +55,22 @@ function Courses() {
       </div>
 
       {visible.length ? (
-        <section className="card-grid">
-          {visible.map((course) => (
-            <Link className="course-card" key={course.slug} to={`/courses/${course.slug}`}>
-              <div className="card-top">
-                <span className={`avatar lg ${course.progress === 100 ? 'done' : ''}`}>{course.initials}</span>
-                <span className={`pill ${course.progress === 100 ? 'red' : ''}`}>
-                  {course.progress === 100 ? 'Completed' : course.category}
+        <section className="course-index">
+          {visible.map((course, i) => (
+            <Link className="course-line" key={course.slug} to={`/courses/${course.slug}`} style={{ '--i': i }}>
+              <div>
+                <h3>{course.title}</h3>
+                <p>{course.description}</p>
+              </div>
+              <div className="course-side">
+                <span>
+                  {course.difficulty}, {course.duration}
                 </span>
-              </div>
-              <h3>{course.title}</h3>
-              <p>{course.description}</p>
-              <div className="meta">
-                <span>{course.difficulty}</span>
-                <span>{course.duration}</span>
-                <span>{course.lessons.length} lessons</span>
-              </div>
-              <span className={`progress ${course.progress > 0 && course.progress < 100 ? 'red' : ''}`}>
-                <span style={{ width: `${course.progress}%` }} />
-              </span>
-              <div className="card-foot">
-                <span>{course.progress}% complete</span>
-                <span className="red">{course.progress === 0 ? 'Start →' : course.progress === 100 ? 'Review →' : 'Continue →'}</span>
+                <Steps total={course.lessons.length} done={Math.round((course.progress / 100) * course.lessons.length)} />
+                <b>
+                  <span>{course.progress === 0 ? 'Start' : course.progress === 100 ? 'Review' : 'Continue'} →</span>
+                  <span>{course.progress === 0 ? `${course.lessons.length} lessons` : `${course.progress}%`}</span>
+                </b>
               </div>
             </Link>
           ))}

@@ -115,7 +115,7 @@ function Assistant() {
       <section className="filter-bar">
         <div className="page-head">
           <p className="eyebrow">Assistant</p>
-          <h2>Practice with a focused coach.</h2>
+          <h2>Practice with a <em>focused coach.</em></h2>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={actions.clearChat} type="button" disabled={state.messages.length <= 1}>
           Clear chat

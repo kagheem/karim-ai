@@ -2,7 +2,8 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { signOut } from 'firebase/auth'
 import { auth } from '../firebase'
 import { useStore } from '../store'
-import Brand from './Brand'
+import Brand from './Logo'
+import Steps from './Steps'
 
 function greeting() {
   const hour = new Date().getHours()
@@ -21,9 +22,8 @@ const syncLabels = {
 
 function AppLayout({ children }) {
   const navigate = useNavigate()
-  const { state, level, streak, completedThisWeek, sync } = useStore()
+  const { state, level, completedThisWeek, sync } = useStore()
   const firstName = (auth.currentUser?.displayName || state.name || 'there').split(' ')[0]
-  const weeklyPercent = Math.min(100, Math.round((completedThisWeek / state.weeklyGoal) * 100))
 
   const navItems = [
     { to: '/dashboard', label: 'Dashboard' },
@@ -33,6 +33,8 @@ function AppLayout({ children }) {
     { to: '/notes', label: 'Notes', count: state.notes.length },
     { to: '/profile', label: 'Profile' },
   ]
+
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   async function handleLogout() {
     sessionStorage.removeItem('karim-ai-demo')
@@ -45,7 +47,7 @@ function AppLayout({ children }) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <Brand onClick={() => navigate('/dashboard')} />
+        <Brand tone="dark" onClick={() => navigate('/dashboard')} />
 
         <nav className="nav" aria-label="Main navigation">
           {navItems.map((item) => (
@@ -56,34 +58,29 @@ function AppLayout({ children }) {
           ))}
         </nav>
 
-        <div className="sidebar-goal">
+        <div className="sidebar-goal on-dark">
           <p className="eyebrow">This week</p>
           <strong>
             {completedThisWeek} of {state.weeklyGoal} sessions
           </strong>
-          <span className="progress red">
-            <span style={{ width: `${weeklyPercent}%` }} />
-          </span>
+          <Steps total={state.weeklyGoal} done={completedThisWeek} />
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
           <div>
-            <p className="eyebrow">AI learning workspace</p>
             <h1>
               {greeting()}, {firstName}
             </h1>
+            <p className="masthead-line">{today}</p>
           </div>
           <div className="topbar-actions">
             <span className={`sync-chip ${sync}`} title={syncLabels[sync].title}>
               {syncLabels[sync].text}
             </span>
-            <span className="streak-chip">
-              <b>{streak}</b> day streak
-            </span>
-            <button className="level-chip" onClick={() => navigate('/profile')} type="button" style={{ background: 'none', cursor: 'pointer' }}>
-              <b>{level}</b> Level
+            <button className="level-chip" onClick={() => navigate('/profile')} type="button">
+              Level {level}
             </button>
             <button className="btn btn-outline btn-sm" onClick={handleLogout} type="button">
               Log out

@@ -1,23 +1,28 @@
+/*
+  Karim.ai: concert-poster headlines, black instrument panels, one red.
+  A single family does everything: Archivo at its narrowest for headlines,
+  at its widest for numbers, and at normal width for reading.
+*/
 :root {
-  --black: #0a0a0a;
-  --surface: #111111;
-  --surface-2: #171717;
-  --line: #262626;
-  --line-strong: #3a3a3a;
-  --white: #ffffff;
-  --text: #f5f5f5;
-  --muted: #8c8c8c;
-  --soft: #c7c7c7;
-  --red: #e10600;
-  --red-hover: #ff1f1a;
-  --red-dim: rgba(225, 6, 0, 0.14);
-  --radius: 4px;
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  color: var(--text);
-  background: var(--black);
-  color-scheme: dark;
+  --paper: #fff;
+  --paper-2: #f1f1f1;
+  --paper-3: #d6d6d6;
+  --ink: #0a0a0a;
+  --ink-2: #333;
+  --muted: #666;
+  --rule-soft: #d6d6d6;
+  --red: #e30613;
+  --red-deep: #b0040f;
+  --red-tint: #fde7e8;
+  --white: #fff;
+
+  --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+
+  font-family: var(--sans);
+  font-stretch: 100%;
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -30,9 +35,8 @@
 
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100vh;
-  background: var(--black);
+  background-color: var(--paper);
 }
 
 ::selection {
@@ -66,7 +70,7 @@ img {
 
 :focus-visible {
   outline: 2px solid var(--red);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 #root {

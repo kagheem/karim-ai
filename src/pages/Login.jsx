@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase'
 import AuthArt from '../components/AuthArt'
-import Brand from '../components/Brand'
 import PasswordInput from '../components/PasswordInput'
 
 function Login() {
@@ -35,8 +34,13 @@ function Login() {
       else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')
         setError('Email or password is incorrect.')
       else if (err.code === 'auth/invalid-email') setError('Invalid email address.')
+      else if (err.code === 'auth/network-request-failed') setError('No internet connection. Check your connection and try again.')
       else if (err.code === 'auth/too-many-requests') setError('Too many attempts. Wait a moment and try again.')
-      else setError('Login failed. Please try again.')
+      else if (err.code === 'auth/operation-not-allowed') setError('Email sign-up is turned off in Firebase.')
+      else {
+        console.error('Login failed', err)
+        setError(`Login failed (${err.code || 'unknown error'}). Please try again.`)
+      }
     }
 
     setLoading(false)
@@ -53,7 +57,13 @@ function Login() {
       await sendPasswordResetEmail(auth, email)
       setNote(`If an account exists for ${email}, a reset link is on its way.`)
     } catch (err) {
-      setError(err.code === 'auth/invalid-email' ? 'Invalid email address.' : 'Could not send the reset email.')
+      setError(
+        err.code === 'auth/invalid-email'
+          ? 'Invalid email address.'
+          : err.code === 'auth/network-request-failed'
+            ? 'No internet connection. Check your connection and try again.'
+            : 'Could not send the reset email.',
+      )
     }
   }
 
@@ -65,13 +75,11 @@ function Login() {
   return (
     <main className="auth">
       <AuthArt
-        title="Learn the AI tools people"
-        accent="actually use."
-        text="Courses, practice prompts, progress tracking, notes and a focused assistant in one clean workspace."
+        title="Learn the AI tools people actually use"
+        text="Short courses, practice prompts, notes and an assistant, all in one place."
       />
 
       <section className="auth-panel">
-        <Brand />
         <h2>Welcome back</h2>
         <p>Log in to continue your AI learning path.</p>
 
