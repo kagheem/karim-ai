@@ -195,7 +195,7 @@ function Assistant() {
             {ai.status === 'checking' && 'Looking for your AI model...'}
             {ai.status === 'loading' && `Starting ${ai.model}. This can take a minute or two.`}
             {ai.status === 'ready' && `Answers by ${ai.model}, running on this computer`}
-            {ai.status === 'offline' && 'Your AI model is not connected, so you get short prepared answers.'}
+            {ai.status === 'offline' && 'Short prepared answers. The live AI model is not connected.'}
           </p>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={actions.clearChat} type="button" disabled={typing || state.messages.length <= 1}>
