@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { coachPrompt, findModel, streamChat, warmUp } from '../ai'
 import { useStore } from '../store'
 
 const starterPrompts = [
@@ -10,6 +11,7 @@ const starterPrompts = [
   'Quiz me on prompting',
 ]
 
+// prewritten answers, used when Ollama is not available
 function buildReply(prompt, { courseList, tools, state }) {
   const lower = prompt.toLowerCase()
   const next = courseList.find((c) => c.progress > 0 && c.progress < 100) || courseList.find((c) => c.progress < 100)
@@ -60,25 +62,92 @@ function Assistant() {
   const { state, actions } = store
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
+  const [draft, setDraft] = useState('')
+  // checking, loading, ready, or offline (prewritten answers)
+  const [ai, setAi] = useState({ status: 'checking', model: null })
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const chatRef = useRef(null)
   const handledQuery = useRef(null)
   const storeRef = useRef(store)
   storeRef.current = store
+  const mounted = useRef(false)
+  const answering = useRef(null)
 
-  function sendMessage(message = input) {
+  // find the model and load it as soon as the page opens, so the first answer comes sooner
+  useEffect(() => {
+    const controller = new AbortController()
+    async function connect() {
+      const model = await findModel()
+      if (controller.signal.aborted) return
+      setAi({ status: model ? 'loading' : 'offline', model })
+      if (!model) return
+      try {
+        await warmUp(model, coachPrompt(storeRef.current), controller.signal)
+        setAi({ status: 'ready', model })
+      } catch {
+        if (!controller.signal.aborted) setAi({ status: 'offline', model: null })
+      }
+    }
+    connect()
+    return () => controller.abort()
+  }, [])
+
+  // stop answering when the page is left (the timeout ignores React's double mount in development)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      setTimeout(() => {
+        if (!mounted.current) answering.current?.abort()
+      })
+    }
+  }, [])
+
+  async function sendMessage(message = input) {
     const text = message.trim()
-    if (!text || typing) return
+    if (!text || answering.current) return
 
+    const controller = new AbortController()
+    answering.current = controller
+    const history = [...state.messages.slice(1), { role: 'user', text }]
     actions.addMessages({ role: 'user', text })
     setInput('')
     setTyping(true)
 
-    setTimeout(() => {
-      storeRef.current.actions.addMessages({ role: 'ai', text: buildReply(text, storeRef.current) })
-      setTyping(false)
-    }, 650)
+    let soFar = ''
+    let answer = ''
+    const model = ai.model || (await findModel())
+    if (model) {
+      try {
+        answer = await streamChat({
+          model,
+          system: coachPrompt(storeRef.current),
+          messages: history,
+          signal: controller.signal,
+          onText: (value) => {
+            soFar = value
+            setDraft(value)
+          },
+        })
+        setAi({ status: 'ready', model })
+      } catch (err) {
+        // keep what was already written, whether it was stopped or cut off
+        answer = soFar.trim()
+        if (!controller.signal.aborted) {
+          console.error('Ollama did not finish the answer', err)
+          setAi({ status: 'offline', model: null })
+          if (answer) storeRef.current.actions.notify('The answer was cut off')
+        }
+      }
+    }
+
+    answering.current = null
+    if (!mounted.current) return
+    if (!answer && !controller.signal.aborted) answer = buildReply(text, storeRef.current)
+    if (answer) storeRef.current.actions.addMessages({ role: 'ai', text: answer })
+    setDraft('')
+    setTyping(false)
   }
 
   useEffect(() => {
@@ -94,6 +163,12 @@ function Assistant() {
   useEffect(() => {
     chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: 'smooth' })
   }, [state.messages.length, typing])
+
+  // follow the answer as it is written, unless the reader scrolled up
+  useEffect(() => {
+    const chat = chatRef.current
+    if (draft && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120) chat.scrollTop = chat.scrollHeight
+  }, [draft])
 
   async function copy(text) {
     try {
@@ -116,8 +191,14 @@ function Assistant() {
         <div className="page-head">
           <p className="eyebrow">Assistant</p>
           <h2>Practice with a <em>focused coach.</em></h2>
+          <p className={`ai-status ${ai.status}`} role="status">
+            {ai.status === 'checking' && 'Looking for your AI model...'}
+            {ai.status === 'loading' && `Starting ${ai.model}. This can take a minute or two.`}
+            {ai.status === 'ready' && `Answers by ${ai.model}, running on this computer`}
+            {ai.status === 'offline' && 'Your AI model is not connected, so you get short prepared answers.'}
+          </p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={actions.clearChat} type="button" disabled={state.messages.length <= 1}>
+        <button className="btn btn-ghost btn-sm" onClick={actions.clearChat} type="button" disabled={typing || state.messages.length <= 1}>
           Clear chat
         </button>
       </section>
@@ -131,7 +212,7 @@ function Assistant() {
           ))}
         </div>
 
-        <div className="chat" ref={chatRef} aria-live="polite">
+        <div className="chat" ref={chatRef} aria-live="polite" aria-busy={typing}>
           {state.messages.map((message, index) => (
             <div className={`msg ${message.role}`} key={`${message.role}-${index}`}>
               {message.text}
@@ -147,7 +228,8 @@ function Assistant() {
               )}
             </div>
           ))}
-          {typing && (
+          {draft && <div className="msg ai">{draft}</div>}
+          {typing && !draft && (
             <div className="typing" aria-label="Assistant is typing">
               <span />
               <span />
@@ -170,9 +252,15 @@ function Assistant() {
             placeholder="Ask about a tool, lesson, or project..."
             aria-label="Message"
           />
-          <button className="btn btn-primary" type="submit" disabled={!input.trim() || typing}>
-            Send
-          </button>
+          {typing ? (
+            <button className="btn btn-outline" onClick={() => answering.current?.abort()} type="button">
+              Stop
+            </button>
+          ) : (
+            <button className="btn btn-primary" type="submit" disabled={!input.trim()}>
+              Send
+            </button>
+          )}
         </form>
       </section>
     </main>

@@ -1348,6 +1348,25 @@ a.course-row:hover strong {
 
 /* ================= Assistant ================= */
 
+.ai-status::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  background: var(--paper-3);
+}
+
+.ai-status.ready::before {
+  background: var(--red);
+}
+
+.ai-status.checking::before,
+.ai-status.loading::before {
+  background: var(--ink);
+  animation: blink 1.4s infinite ease-in-out;
+}
+
 .chat-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
